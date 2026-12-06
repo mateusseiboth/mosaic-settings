@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Configurações
+Name[en]=Settings
+Comment=Wi-Fi, Bluetooth, tela, bateria, cores
+Exec=mosaic-settings
+Icon=preferences-system
+Categories=Settings;

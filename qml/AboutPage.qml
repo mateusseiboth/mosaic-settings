@@ -7,6 +7,8 @@ SettingsPage {
     header: "sobre"
     readonly property var about: backend ? JSON.parse(backend.aboutJson) : ({})
 
+    Label { text: "Informações do dispositivo"; textStyle: "mediumLarge" }
+
     Repeater {
         model: [
             ["Nome do telefone", page.about.hostname],
@@ -14,9 +16,9 @@ SettingsPage {
             ["Sistema", page.about.os],
             ["Kernel", page.about.kernel],
             ["Processador", page.about.cpu],
-            ["Memória", page.about.memory_gb ? page.about.memory_gb + " GB" : ""],
-            ["Armazenamento", page.about.storage_total_gb ? page.about.storage_total_gb + " GB" : ""],
-            ["Interface", "Mosaic 0.1"],
+            ["Memória RAM", page.about.memory],
+            ["Armazenamento", page.about.storage],
+            ["Versão do Mosaic", page.about.version],
         ]
         delegate: Column {
             required property var modelData
@@ -24,6 +26,26 @@ SettingsPage {
             visible: !!modelData[1]
             Label { text: modelData[0]; textStyle: "subtle" }
             Label { width: parent.width; text: modelData[1] || "" }
+        }
+    }
+
+    Button {
+        text: "editar nome"
+        onClicked: rename.show(page.about.hostname)
+    }
+
+    InputDialog {
+        id: rename
+        parent: page
+        title: "Nome do telefone"
+        label: "Nome"
+        onAccepted: (text) => {
+            if (text.trim().length === 0) {
+                rename.hint = "Digite um nome."
+                return
+            }
+            page.backend.setDeviceName(text)
+            rename.close()
         }
     }
 }

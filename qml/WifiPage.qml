@@ -61,17 +61,6 @@ SettingsPage {
         }
     }
 
-    Label {
-        id: error
-        width: parent.width
-        color: Theme.error
-        visible: text.length > 0
-    }
-    Connections {
-        target: page.backend
-        function onFailed(message) { error.text = "Não foi possível: " + message }
-    }
-
     AppBar {
         parent: page
         buttons: [ AppBarButton { icon: "arrow_sync"; text: "atualizar"; onClicked: page.backend.scan() } ]

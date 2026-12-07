@@ -31,6 +31,17 @@ pub mod qobject {
         #[qproperty(bool, ntp)]
         #[qproperty(QString, timezone)]
         #[qproperty(QString, about_json)]
+        #[qproperty(QString, power_json)]
+        #[qproperty(QString, cellular_json)]
+        #[qproperty(QString, data_usage_json)]
+        #[qproperty(QString, vpns_json)]
+        #[qproperty(QString, hotspot_json)]
+        #[qproperty(QString, storage_json)]
+        #[qproperty(QString, account_json)]
+        #[qproperty(QString, locale_json)]
+        #[qproperty(QString, developer_json)]
+        #[qproperty(QString, updates_json)]
+        #[qproperty(QString, apps_json)]
         type Backend = super::BackendRust;
 
         #[qinvokable]
@@ -53,6 +64,61 @@ pub mod qobject {
         fn set_mute(self: &Backend, on: bool);
         #[qinvokable]
         fn set_auto_time(self: &Backend, on: bool);
+        #[qinvokable]
+        fn set_timezone_id(self: &Backend, id: &QString);
+        #[qinvokable]
+        fn set_mobile_data(self: &Backend, on: bool);
+        #[qinvokable]
+        fn set_roaming(self: &Backend, allow: bool);
+        /// Geração mais alta do celular (2 a 5).
+        #[qinvokable]
+        fn set_network_mode(self: &Backend, generation: i32);
+        #[qinvokable]
+        fn set_vpn(self: &Backend, uuid: &QString, on: bool);
+        #[qinvokable]
+        fn set_hotspot(self: &Backend, on: bool, ssid: &QString, password: &QString);
+        #[qinvokable]
+        fn load_hotspot_password(self: &Backend);
+        #[qinvokable]
+        fn set_power_saver(self: &Backend, on: bool);
+        #[qinvokable]
+        fn scan_storage(self: &Backend);
+        #[qinvokable]
+        fn check_updates(self: &Backend);
+        #[qinvokable]
+        fn set_device_name(self: &Backend, name: &QString);
+        #[qinvokable]
+        fn set_real_name(self: &Backend, name: &QString);
+        #[qinvokable]
+        fn set_account_picture(self: &Backend, path: &QString);
+        #[qinvokable]
+        fn set_language(self: &Backend, code: &QString);
+        #[qinvokable]
+        fn set_formats(self: &Backend, code: &QString);
+        #[qinvokable]
+        fn set_ssh(self: &Backend, on: bool);
+        #[qinvokable]
+        fn launch_app(self: &Backend, id: &QString);
+
+        /// Valor gravado em ~/.config/mosaic/<file>.ini ("" se não há).
+        #[qinvokable]
+        fn setting(self: &Backend, file: &QString, section: &QString, key: &QString) -> QString;
+        #[qinvokable]
+        fn set_setting(self: &Backend, file: &QString, section: &QString, key: &QString, value: &QString);
+        /// JSON: [{code, name}]
+        #[qinvokable]
+        fn timezones(self: &Backend) -> QString;
+        /// JSON: [{code, name}]
+        #[qinvokable]
+        fn locales(self: &Backend) -> QString;
+        /// JSON: caminhos das fotos da pasta Imagens.
+        #[qinvokable]
+        fn pictures(self: &Backend) -> QString;
+        /// JSON: [{path, name}]
+        #[qinvokable]
+        fn sounds(self: &Backend) -> QString;
+        #[qinvokable]
+        fn play_sound(self: &Backend, path: &QString);
 
         /// Something the user asked for failed (wrong Wi-Fi password, no permission…).
         #[qsignal]
@@ -70,7 +136,7 @@ use std::time::Duration;
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
-use crate::backend::{self, Command, State};
+use crate::backend::{self, apps, config, locale, Command, Jobs, State};
 
 #[derive(Default)]
 pub struct BackendRust {
@@ -89,6 +155,17 @@ pub struct BackendRust {
     ntp: bool,
     timezone: QString,
     about_json: QString,
+    power_json: QString,
+    cellular_json: QString,
+    data_usage_json: QString,
+    vpns_json: QString,
+    hotspot_json: QString,
+    storage_json: QString,
+    account_json: QString,
+    locale_json: QString,
+    developer_json: QString,
+    updates_json: QString,
+    apps_json: QString,
     commands: Option<Sender<Command>>,
 }
 
@@ -96,14 +173,16 @@ impl cxx_qt::Initialize for qobject::Backend {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().apply(State::default());
         let (tx, rx) = mpsc::channel::<Command>();
+        let jobs = Jobs::new(tx.clone());
         self.as_mut().rust_mut().commands = Some(tx);
         let qt = self.qt_thread();
 
         std::thread::spawn(move || {
             let conn = zbus::block_on(zbus::Connection::system()).ok();
+            jobs.load_apps();
             let mut last: Option<State> = None;
             loop {
-                let state = zbus::block_on(backend::read(conn.as_ref()));
+                let state = zbus::block_on(backend::read(conn.as_ref(), &jobs));
                 if last.as_ref() != Some(&state) {
                     last = Some(state.clone());
                     if qt.queue(move |o| o.apply(state)).is_err() {
@@ -112,7 +191,7 @@ impl cxx_qt::Initialize for qobject::Backend {
                 }
                 match rx.recv_timeout(Duration::from_secs(3)) {
                     Ok(cmd) => {
-                        if let Some(err) = zbus::block_on(backend::apply(conn.as_ref(), cmd)) {
+                        if let Some(err) = zbus::block_on(backend::apply(conn.as_ref(), cmd, &jobs)) {
                             let _ = qt.queue(move |mut o| o.as_mut().failed(&QString::from(&err)));
                         }
                     }
@@ -124,15 +203,18 @@ impl cxx_qt::Initialize for qobject::Backend {
     }
 }
 
+fn to_json(value: &impl serde::Serialize) -> QString {
+    QString::from(&serde_json::to_string(value).unwrap_or_else(|_| "null".into()))
+}
+
 impl qobject::Backend {
     fn apply(mut self: Pin<&mut Self>, s: State) {
-        let json = |v: &dyn erased::Ser| QString::from(&v.to_json());
         self.as_mut().set_wifi_enabled(s.wifi_enabled);
         self.as_mut().set_wwan_enabled(s.wwan_enabled);
-        self.as_mut().set_networks_json(json(&s.networks));
+        self.as_mut().set_networks_json(to_json(&s.networks));
         self.as_mut().set_bt_available(s.bt_available);
         self.as_mut().set_bt_enabled(s.bt_enabled);
-        self.as_mut().set_bt_devices_json(json(&s.bt_devices));
+        self.as_mut().set_bt_devices_json(to_json(&s.bt_devices));
         self.as_mut().set_brightness(s.brightness);
         self.as_mut().set_battery(s.battery);
         self.as_mut().set_charging(s.charging);
@@ -141,7 +223,18 @@ impl qobject::Backend {
         self.as_mut().set_muted(s.muted);
         self.as_mut().set_ntp(s.ntp);
         self.as_mut().set_timezone(QString::from(&s.timezone));
-        self.as_mut().set_about_json(json(&s.about));
+        self.as_mut().set_about_json(to_json(&s.about));
+        self.as_mut().set_power_json(to_json(&s.power));
+        self.as_mut().set_cellular_json(to_json(&s.cellular));
+        self.as_mut().set_data_usage_json(to_json(&s.data_usage));
+        self.as_mut().set_vpns_json(to_json(&s.vpns));
+        self.as_mut().set_hotspot_json(to_json(&s.hotspot));
+        self.as_mut().set_storage_json(to_json(&s.storage));
+        self.as_mut().set_account_json(to_json(&s.account));
+        self.as_mut().set_locale_json(to_json(&s.locale));
+        self.as_mut().set_developer_json(to_json(&s.developer));
+        self.as_mut().set_updates_json(to_json(&s.updates));
+        self.as_mut().set_apps_json(to_json(&s.apps));
     }
 
     fn send(&self, cmd: Command) {
@@ -179,16 +272,86 @@ impl qobject::Backend {
     fn set_auto_time(&self, on: bool) {
         self.send(Command::Ntp(on));
     }
-}
-
-/// Tiny helper so `apply` can serialise different list types the same way.
-mod erased {
-    pub trait Ser {
-        fn to_json(&self) -> String;
+    fn set_timezone_id(&self, id: &QString) {
+        self.send(Command::Timezone(id.to_string()));
     }
-    impl<T: serde::Serialize> Ser for T {
-        fn to_json(&self) -> String {
-            serde_json::to_string(self).unwrap_or_else(|_| "null".into())
+    fn set_mobile_data(&self, on: bool) {
+        self.send(Command::MobileData(on));
+    }
+    fn set_roaming(&self, allow: bool) {
+        self.send(Command::Roaming(allow));
+    }
+    fn set_network_mode(&self, generation: i32) {
+        self.send(Command::NetworkMode(generation.clamp(2, 5) as u8));
+    }
+    fn set_vpn(&self, uuid: &QString, on: bool) {
+        self.send(Command::Vpn { uuid: uuid.to_string(), on });
+    }
+    fn set_hotspot(&self, on: bool, ssid: &QString, password: &QString) {
+        self.send(Command::Hotspot { on, ssid: ssid.to_string(), password: password.to_string() });
+    }
+    fn load_hotspot_password(&self) {
+        self.send(Command::LoadHotspotPassword);
+    }
+    fn set_power_saver(&self, on: bool) {
+        self.send(Command::PowerSaver(on));
+    }
+    fn scan_storage(&self) {
+        self.send(Command::ScanStorage);
+    }
+    fn check_updates(&self) {
+        self.send(Command::CheckUpdates);
+    }
+    fn set_device_name(&self, name: &QString) {
+        self.send(Command::DeviceName(name.to_string()));
+    }
+    fn set_real_name(&self, name: &QString) {
+        self.send(Command::RealName(name.to_string()));
+    }
+    fn set_account_picture(&self, path: &QString) {
+        self.send(Command::AccountPicture(path.to_string()));
+    }
+    fn set_language(&self, code: &QString) {
+        self.send(Command::Language(code.to_string()));
+    }
+    fn set_formats(&self, code: &QString) {
+        self.send(Command::Formats(code.to_string()));
+    }
+    fn set_ssh(&self, on: bool) {
+        self.send(Command::Ssh(on));
+    }
+    fn launch_app(&self, id: &QString) {
+        self.send(Command::LaunchApp(id.to_string()));
+    }
+
+    // Leituras rápidas, feitas na hora (arquivos locais e comandos curtos).
+
+    fn setting(&self, file: &QString, section: &QString, key: &QString) -> QString {
+        QString::from(&config::read_setting(&file.to_string(), &section.to_string(), &key.to_string()))
+    }
+    fn set_setting(&self, file: &QString, section: &QString, key: &QString, value: &QString) {
+        if backend::is_demo() {
+            return;
         }
+        let written = config::write_setting(&file.to_string(), &section.to_string(), &key.to_string(), &value.to_string());
+        if let Err(e) = written {
+            eprintln!("mosaic-settings: {file}: {e}");
+        }
+    }
+    fn timezones(&self) -> QString {
+        to_json(&locale::list_timezones())
+    }
+    fn locales(&self) -> QString {
+        to_json(&locale::list_locales())
+    }
+    fn pictures(&self) -> QString {
+        let list = if backend::is_demo() { vec![] } else { apps::list_pictures() };
+        to_json(&list)
+    }
+    fn sounds(&self) -> QString {
+        to_json(&apps::list_sounds())
+    }
+    fn play_sound(&self, path: &QString) {
+        apps::play_sound(&path.to_string());
     }
 }

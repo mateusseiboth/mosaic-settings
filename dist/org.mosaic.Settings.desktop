@@ -4,5 +4,5 @@ Name=Configurações
 Name[en]=Settings
 Comment=Wi-Fi, Bluetooth, tela, bateria, cores
 Exec=mosaic-settings
-Icon=preferences-system
+Icon=/usr/share/mosaic/qml/Mosaic/Controls/icons/settings.svg
 Categories=Settings;

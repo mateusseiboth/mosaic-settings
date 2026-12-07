@@ -26,7 +26,6 @@ fn main() {
         "qml/KeyboardPage.qml",
         "qml/LanguagePage.qml",
         "qml/Link.qml",
-        "qml/ListPicker.qml",
         "qml/LockScreenPage.qml",
         "qml/MessagingPage.qml",
         "qml/MoreOptionsPage.qml",

@@ -24,7 +24,7 @@ The home page lists the categories in the Windows 10 Mobile order, with the "Loc
 | | Mensagens: opens the Messaging app | `.desktop` file |
 | | Economia de bateria: charge, time left, battery saver, turn on automatically below 20% | UPower, power-profiles-daemon, `shell.ini` |
 | | Armazenamento: used/free space and the size of each user folder | `statvfs`, `user-dirs.dirs` |
-| | Modo de condução | not available |
+| | Modo de condução: turns on with the car's Bluetooth; ignore texts and calls, automatic reply, read texts aloud | `shell.ini` (the shell does the rest) |
 | | Sobre: model, system, kernel, CPU, memory, storage, Mosaic version, editable phone name | os-release, device tree / DMI, `/proc`, hostnamed |
 | Dispositivos | Bluetooth: on/off, paired devices, connect/disconnect | BlueZ |
 | | Teclado: active layouts, typing options | `shell.ini` |
@@ -36,23 +36,26 @@ The home page lists the categories in the Windows 10 Mobile order, with the "Loc
 | | Uso de dados: bytes per network type since boot | `/sys/class/net/*/statistics` |
 | | Hotspot móvel: share the connection over Wi-Fi, name and password | NetworkManager, `nmcli` |
 | | VPN: saved VPN and WireGuard connections, connect/disconnect | NetworkManager |
-| | Proxy | not available |
+| | Proxy: one server for HTTP and HTTPS | gsettings `org.gnome.system.proxy` |
 | Personalização | Início: background photo, "mostrar mais blocos" | `shell.ini` |
 | | Cores: dark/light theme, the 20 accent colours (applied live to every Mosaic app) | `theme.ini` |
 | | Sons: volume, silent, ringtone, notification sound, system sounds | WirePlumber (`wpctl`), `pw-play`, `shell.ini` |
 | | Tela de bloqueio: background photo, app with detailed status | `shell.ini` |
 | Contas | Sua conta: name and picture | AccountsService |
-| | Opções de entrada: how to change the PIN | (text only) |
+| | Opções de entrada: change the PIN (the user's password) | `passwd` run in a pseudo-terminal |
 | Hora e idioma | Data e hora: automatic time, time zone, 24-hour clock | timedated, `shell.ini` |
 | | Região: country, regional format with examples | localed, `shell.ini` |
 | | Idioma: phone language | localed |
 | | Teclado | same page as Dispositivos > Teclado |
-| | Fala | not available |
-| Facilidade de acesso | Narrador, Lupa, Alto contraste, Legendas ocultas | not available |
+| | Fala: voice and speed for reading aloud, with a sample | Qt TextToSpeech (speech-dispatcher, flite), `shell.ini` |
+| Facilidade de acesso | Narrador: the Orca screen reader on/off | gsettings, `orca` |
+| | Lupa: two-finger double tap zooms the whole screen | `shell.ini` |
+| | Alto contraste: black and white in every Mosaic app and GTK | `theme.ini`, gsettings |
+| | Legendas ocultas: show captions, text size, dark background | `shell.ini` (read by Vídeos) |
 | | Mais opções: text size | `shell.ini` |
 | Privacidade | Localização, Câmera, Microfone, Contatos, Calendário: global switch and per-app switches | `privacy.ini` (stored only) |
 | Atualização e segurança | Atualização do telefone: checks for new packages (lists them, installs nothing, no root) | `checkupdates`, `dnf check-update` or `pacman -Qu` |
-| | Backup | not available |
+| | Backup: settings and app data (and photos if chosen) to the phone, an SD card or a USB drive, keeps the last three; automatic every night at 3:00; restore | `tar`, `shell.ini`, `mosaic-settings --backup` |
 | | Para desenvolvedores: SSH on/off and the addresses to connect to | systemd (`sshd.service`/`ssh.service`), `ip` |
 
 Pages for features Linux does not offer here show their switches disabled with "Não disponível neste telefone."
@@ -78,11 +81,10 @@ The shell already reads `screen_timeout`, `quiet` and `accent`. **The keys below
 | `battery_saver_auto` | `true`/`false`: turn the saver on below 20% | `true` | Economia de bateria |
 | `keyboard_layouts` | list of `pt_BR`, `en_US`; empty = the system language only | empty | Teclado |
 | `keyboard_prediction` | `true`/`false` | `true` | Teclado |
-| `keyboard_space_after_suggestion` | `true`/`false` | `true` | Teclado |
 | `keyboard_capitalize` | `true`/`false`: first letter of a sentence in upper case | `true` | Teclado |
 | `keyboard_double_space_period` | `true`/`false` | `true` | Teclado |
 | `keyboard_sound` | `true`/`false` | `true` | Teclado, Sons |
-| `keyboard_vibrate` | `true`/`false` | `false` | Teclado |
+| `keyboard_word_flow` | `true`/`false`: slide across the letters to type | `true` | Teclado |
 | `rotation_lock` | `true`/`false` (same as the Action Center toggle) | `false` | Rotação de tela |
 | `start_background` | absolute path of an image, empty = none | empty | Início |
 | `start_columns` | columns of small tiles: `4` (normal) or `6` ("mostrar mais blocos", three medium tiles across) | `4` | Início |
@@ -94,10 +96,24 @@ The shell already reads `screen_timeout`, `quiet` and `accent`. **The keys below
 | `clock_24h` | `true`/`false` | `true` | Data e hora |
 | `country` | ISO 3166 code (`BR`) | `BR` | Região |
 | `text_scale` | `100` to `200` (percent, steps of 10) | `100` | Mais opções |
+| `magnifier` | `true`/`false` | `false` | Lupa |
+| `narrator` | `true`/`false` (the shell starts Orca at login when on) | `false` | Narrador |
+| `captions`, `captions_background` | `true`/`false` | `true` | Legendas ocultas |
+| `captions_size` | `100`, `150`, `200` (percent) | `100` | Legendas ocultas |
+| `speech_voice` | voice name as Qt TextToSpeech lists it, empty = default | empty | Fala |
+| `speech_rate` | `-5` to `5` | `0` | Fala |
+| `backup_auto`, `backup_photos` | `true`/`false` | `false` | Backup |
+| `backup_destination` | folder for the backups, empty = `~/Backup` | empty | Backup |
+| `driving_mode` | `true`/`false` | `false` | Modo de condução |
+| `driving_device` | BlueZ object path of the car (`/org/bluez/hci0/dev_…`) | empty | Modo de condução |
+| `driving_ignore_texts`, `driving_ignore_calls` | `true`/`false` | `true`, `false` | Modo de condução |
+| `driving_reply` | `none`, `texts`, `calls`, `both` | `texts` | Modo de condução |
+| `driving_reply_text` | the automatic reply | "Estou dirigindo. Respondo assim que puder." | Modo de condução |
+| `driving_read_aloud` | `true`/`false` | `false` | Modo de condução |
 
 Quick action ids: `wifi`, `bluetooth`, `airplane`, `rotation`, `mute`, `camera`, `flashlight`, `cellular`, `quiet`, `location`, `hotspot`, `battery_saver`, `settings`, `lock` (the Action Center's current order).
 
-`theme.ini`, section `[theme]`: `background` = `dark` or `light` (default `dark`), next to the existing `accent`.
+`theme.ini`, section `[theme]`: `background` = `dark` or `light` (default `dark`) and `high_contrast` = `true`/`false` (default `false`), next to the existing `accent`.
 
 `notifications.ini`, section `[apps]`: `<desktop id>=false` for an app whose notifications should not show (no key = allowed). The shell matches it against the notification's `desktop-entry` hint.
 

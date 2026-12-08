@@ -9,6 +9,7 @@ Item {
     property string title
     property string label
     property alias echoMode: field.echoMode
+    property alias inputMethodHints: field.inputMethodHints
     property string acceptText: "salvar"
     // Mensagem embaixo do campo (texto inválido).
     property string hint

@@ -5,6 +5,9 @@
 pub mod apps;
 pub mod config;
 mod dbus;
+pub mod desktop;
+pub mod pin;
+pub mod backup;
 mod demo;
 pub mod devices;
 pub mod format;
@@ -123,6 +126,9 @@ pub enum Command {
     Formats(String),
     Ssh(bool),
     LaunchApp(String),
+    Proxy(desktop::Proxy),
+    HighContrast(bool),
+    ScreenReader(bool),
 }
 
 impl Command {
@@ -145,6 +151,8 @@ impl Command {
             Command::Ntp(_) | Command::Timezone(_) => "Não foi possível alterar a data e a hora. Tente novamente.",
             Command::Language(_) | Command::Formats(_) => "Não foi possível alterar o idioma. Tente novamente.",
             Command::LaunchApp(_) => "Não foi possível abrir o app.",
+            Command::Proxy(_) => "Não foi possível usar este proxy. Verifique o servidor e a porta.",
+            Command::ScreenReader(_) => "Não foi possível ligar o Narrador. Verifique se o Orca está instalado.",
             _ => "Não foi possível alterar esta configuração. Tente novamente.",
         }
     }
@@ -325,6 +333,9 @@ pub async fn apply(c: Option<&Connection>, cmd: Command, jobs: &Jobs) -> Option<
             Ok(())
         }
         Command::LaunchApp(id) => apps::launch_app(&jobs.snapshot().apps, &id),
+        Command::Proxy(proxy) => desktop::set_proxy(&proxy),
+        Command::HighContrast(on) => desktop::apply(&desktop::high_contrast_settings(on)),
+        Command::ScreenReader(on) => desktop::set_screen_reader(on),
         other => apply_on_bus(c, other, jobs).await,
     };
     let error = result.err()?;
@@ -366,7 +377,10 @@ async fn apply_on_bus(c: Option<&Connection>, cmd: Command, jobs: &Jobs) -> Resu
         | Command::Mute(_)
         | Command::ScanStorage
         | Command::CheckUpdates
-        | Command::LaunchApp(_) => Ok(()),
+        | Command::LaunchApp(_)
+        | Command::Proxy(_)
+        | Command::HighContrast(_)
+        | Command::ScreenReader(_) => Ok(()),
     };
     result.map_err(|e| e.to_string())
 }

@@ -99,6 +99,18 @@ pub mod qobject {
         fn set_ssh(self: &Backend, on: bool);
         #[qinvokable]
         fn launch_app(self: &Backend, id: &QString);
+        /// JSON: {on, host, port}
+        #[qinvokable]
+        fn proxy(self: &Backend) -> QString;
+        #[qinvokable]
+        fn set_proxy(self: &Backend, on: bool, host: &QString, port: i32);
+        #[qinvokable]
+        fn set_high_contrast(self: &Backend, on: bool);
+        #[qinvokable]
+        fn set_screen_reader(self: &Backend, on: bool);
+        /// O Orca (leitor de tela do Narrador) está instalado?
+        #[qinvokable]
+        fn has_screen_reader(self: &Backend) -> bool;
 
         /// Valor gravado em ~/.config/mosaic/<file>.ini ("" se não há).
         #[qinvokable]
@@ -123,6 +135,28 @@ pub mod qobject {
         /// Something the user asked for failed (wrong Wi-Fi password, no permission…).
         #[qsignal]
         fn failed(self: Pin<&mut Backend>, message: &QString);
+
+        /// Troca o PIN em segundo plano; responde com pinChanged.
+        #[qinvokable]
+        fn change_pin(self: &Backend, current: &QString, new_pin: &QString);
+        /// Resultado de changePin: "" deu certo, senão o que dizer na tela.
+        #[qsignal]
+        fn pin_changed(self: Pin<&mut Backend>, message: &QString);
+
+        /// JSON: [{path, name}], o telefone primeiro, depois cartões e pendrives.
+        #[qinvokable]
+        fn backup_destinations(self: &Backend) -> QString;
+        /// Data do backup mais novo em `dest` ("08/12/2026 03:00"), ou "".
+        #[qinvokable]
+        fn latest_backup(self: &Backend, dest: &QString) -> QString;
+        /// Faz o backup (ou restaura o mais novo) em segundo plano; responde
+        /// com backupFinished("" ou o que dizer na tela).
+        #[qinvokable]
+        fn start_backup(self: &Backend, dest: &QString, photos: bool);
+        #[qinvokable]
+        fn start_restore(self: &Backend, dest: &QString);
+        #[qsignal]
+        fn backup_finished(self: Pin<&mut Backend>, message: &QString);
     }
 
     impl cxx_qt::Threading for Backend {}
@@ -136,7 +170,7 @@ use std::time::Duration;
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
-use crate::backend::{self, apps, config, locale, Command, Jobs, State};
+use crate::backend::{self, apps, backup, config, desktop, locale, pin, Command, Jobs, State};
 
 #[derive(Default)]
 pub struct BackendRust {
@@ -322,6 +356,66 @@ impl qobject::Backend {
     }
     fn launch_app(&self, id: &QString) {
         self.send(Command::LaunchApp(id.to_string()));
+    }
+    fn proxy(&self) -> QString {
+        let proxy = if backend::is_demo() { desktop::Proxy::default() } else { desktop::read_proxy() };
+        to_json(&proxy)
+    }
+    fn set_proxy(&self, on: bool, host: &QString, port: i32) {
+        let port = u16::try_from(port).unwrap_or(0);
+        self.send(Command::Proxy(desktop::Proxy { on, host: host.to_string().trim().to_string(), port }));
+    }
+    fn set_high_contrast(&self, on: bool) {
+        self.send(Command::HighContrast(on));
+    }
+    fn set_screen_reader(&self, on: bool) {
+        self.send(Command::ScreenReader(on));
+    }
+    fn has_screen_reader(&self) -> bool {
+        desktop::has_screen_reader()
+    }
+    fn backup_destinations(&self) -> QString {
+        to_json(&backup::list_destinations())
+    }
+    fn latest_backup(&self, dest: &QString) -> QString {
+        QString::from(&backup::latest_description(&dest.to_string()))
+    }
+    fn start_backup(&self, dest: &QString, photos: bool) {
+        let dest = dest.to_string();
+        self.in_background(move || {
+            backup::run_now(&dest, photos).map(|_| ()).map_err(|e| {
+                eprintln!("mosaic-settings: backup: {e}");
+                "Não foi possível fazer o backup. Verifique o espaço livre e tente novamente."
+            })
+        });
+    }
+    fn start_restore(&self, dest: &QString) {
+        let dest = dest.to_string();
+        self.in_background(move || {
+            backup::restore_latest(&dest).map_err(|e| {
+                eprintln!("mosaic-settings: restaurar: {e}");
+                "Não foi possível restaurar o backup. Tente novamente."
+            })
+        });
+    }
+    fn in_background(&self, work: impl FnOnce() -> Result<(), &'static str> + Send + 'static) {
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            let message = if backend::is_demo() { "" } else { work().err().unwrap_or("") };
+            let _ = qt.queue(move |mut o| o.as_mut().backup_finished(&QString::from(message)));
+        });
+    }
+    fn change_pin(&self, current: &QString, new_pin: &QString) {
+        let (current, new_pin) = (current.to_string(), new_pin.to_string());
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            let message = if backend::is_demo() {
+                String::new()
+            } else {
+                pin::change_pin(&current, &new_pin).err().map(|e| e.message().to_string()).unwrap_or_default()
+            };
+            let _ = qt.queue(move |mut o| o.as_mut().pin_changed(&QString::from(&message)));
+        });
     }
 
     // Leituras rápidas, feitas na hora (arquivos locais e comandos curtos).

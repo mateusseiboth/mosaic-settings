@@ -54,6 +54,15 @@ Window {
                 ["RegionPage.qml", "region"],
                 ["PrivacyPage.qml", "privacy"],
                 ["UpdatePage.qml", "update"],
+                ["ProxyPage.qml", "proxy"],
+                ["HighContrastPage.qml", "highcontrast"],
+                ["NarratorPage.qml", "narrator"],
+                ["MagnifierPage.qml", "magnifier"],
+                ["CaptionsPage.qml", "captions"],
+                ["SpeechPage.qml", "speech"],
+                ["SignInPage.qml", "signin"],
+                ["BackupPage.qml", "backup"],
+                ["DrivingPage.qml", "driving"],
             ]
             const steps = [
                 () => save("home"),

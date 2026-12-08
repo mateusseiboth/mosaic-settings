@@ -17,8 +17,7 @@ SettingsPage {
             { name: "Mensagens", page: "MessagingPage.qml", words: "sms texto" },
             { name: "Economia de bateria", page: "BatteryPage.qml", words: "bateria energia carga economia" },
             { name: "Armazenamento", page: "StoragePage.qml", words: "espaço disco memória pastas" },
-            { name: "Modo de condução", page: "UnavailablePage.qml", words: "carro dirigir",
-              props: { title: "Sistema", header: "modo de condução", toggles: ["Modo de condução", "Ignorar chamadas", "Ignorar mensagens"] } },
+            { name: "Modo de condução", page: "DrivingPage.qml", words: "carro dirigir bluetooth resposta automática" },
             { name: "Sobre", page: "AboutPage.qml", words: "informações versão kernel modelo nome do telefone processador memória" },
         ] },
         { name: "Dispositivos", desc: "Bluetooth, teclado, USB", icon: "phone_laptop", items: [
@@ -35,8 +34,7 @@ SettingsPage {
             { name: "Uso de dados", page: "DataUsagePage.qml", words: "consumo tráfego internet" },
             { name: "Hotspot móvel", page: "HotspotPage.qml", words: "compartilhamento de internet roteador ancoragem" },
             { name: "VPN", page: "VpnPage.qml", words: "rede privada túnel" },
-            { name: "Proxy", page: "UnavailablePage.qml", words: "servidor",
-              props: { title: "Rede e sem fio", header: "proxy", toggles: ["Usar um servidor proxy"] } },
+            { name: "Proxy", page: "ProxyPage.qml", words: "servidor porta" },
         ] },
         { name: "Personalização", desc: "Início, cores, sons, tela de bloqueio", icon: "paint_brush", items: [
             { name: "Início", page: "StartPage.qml", words: "tela inicial blocos plano de fundo foto colunas" },
@@ -53,18 +51,13 @@ SettingsPage {
             { name: "Região", page: "RegionPage.qml", words: "país formato regional" },
             { name: "Idioma", page: "LanguagePage.qml", words: "língua" },
             { name: "Teclado", page: "KeyboardPage.qml", words: "" },
-            { name: "Fala", page: "UnavailablePage.qml", words: "voz",
-              props: { title: "Hora e idioma", header: "fala", toggles: ["Reconhecimento de fala"] } },
+            { name: "Fala", page: "SpeechPage.qml", words: "voz ler em voz alta velocidade" },
         ] },
         { name: "Facilidade de acesso", desc: "Narrador, lupa, alto contraste", icon: "accessibility", items: [
-            { name: "Narrador", page: "UnavailablePage.qml", words: "leitor de tela voz",
-              props: { title: "Facilidade de acesso", header: "narrador", toggles: ["Narrador"] } },
-            { name: "Lupa", page: "UnavailablePage.qml", words: "zoom ampliar",
-              props: { title: "Facilidade de acesso", header: "lupa", toggles: ["Lupa"] } },
-            { name: "Alto contraste", page: "UnavailablePage.qml", words: "cores",
-              props: { title: "Facilidade de acesso", header: "alto contraste", toggles: ["Alto contraste"] } },
-            { name: "Legendas ocultas", page: "UnavailablePage.qml", words: "legendas vídeo",
-              props: { title: "Facilidade de acesso", header: "legendas ocultas", toggles: ["Legendas ocultas"] } },
+            { name: "Narrador", page: "NarratorPage.qml", words: "leitor de tela voz cego" },
+            { name: "Lupa", page: "MagnifierPage.qml", words: "zoom ampliar aumentar" },
+            { name: "Alto contraste", page: "HighContrastPage.qml", words: "cores preto branco" },
+            { name: "Legendas ocultas", page: "CaptionsPage.qml", words: "legendas vídeo srt" },
             { name: "Mais opções", page: "MoreOptionsPage.qml", words: "tamanho do texto fonte letra" },
         ] },
         { name: "Privacidade", desc: "Localização, câmera", icon: "lock_closed", items: [
@@ -76,8 +69,7 @@ SettingsPage {
         ] },
         { name: "Atualização e segurança", desc: "Atualização do telefone, backup", icon: "arrow_sync", items: [
             { name: "Atualização do telefone", page: "UpdatePage.qml", words: "atualizar pacotes versão" },
-            { name: "Backup", page: "UnavailablePage.qml", words: "cópia de segurança restaurar",
-              props: { title: "Atualização e segurança", header: "backup", toggles: ["Backup automático"] } },
+            { name: "Backup", page: "BackupPage.qml", words: "cópia de segurança restaurar cartão pendrive" },
             { name: "Para desenvolvedores", page: "DeveloperPage.qml", words: "ssh acesso remoto desenvolvedor" },
         ] },
     ]

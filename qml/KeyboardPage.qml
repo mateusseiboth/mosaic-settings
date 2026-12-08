@@ -15,11 +15,10 @@ SettingsPage {
     ]
     readonly property var options: [
         { key: "keyboard_prediction", header: "Sugerir texto", fallback: "true" },
-        { key: "keyboard_space_after_suggestion", header: "Inserir espaço após uma sugestão", fallback: "true" },
         { key: "keyboard_capitalize", header: "Primeira letra da frase em maiúscula", fallback: "true" },
         { key: "keyboard_double_space_period", header: "Dois espaços inserem um ponto final", fallback: "true" },
+        { key: "keyboard_word_flow", header: "Deslizar para digitar", fallback: "true" },
         { key: "keyboard_sound", header: "Sons das teclas", fallback: "true" },
-        { key: "keyboard_vibrate", header: "Vibrar ao tocar nas teclas", fallback: "false" },
     ]
 
     function setLayout(id, on) {

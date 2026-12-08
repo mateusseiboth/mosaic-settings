@@ -4,6 +4,21 @@ mod bridge;
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 
 fn main() {
+    // `mosaic-settings --backup`: the automatic backup the shell starts at
+    // night (shell.ini backup_auto), with the destination and photos choice
+    // from Configurações > Backup.
+    if std::env::args().any(|a| a == "--backup") {
+        let dest = backend::config::read_setting("shell", "shell", "backup_destination");
+        let photos = backend::config::read_setting("shell", "shell", "backup_photos") == "true";
+        match backend::backup::run_now(&dest, photos) {
+            Ok(path) => println!("{}", path.display()),
+            Err(e) => {
+                eprintln!("mosaic-settings: backup: {e}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     // Lets the shared Theme re-read ~/.config/mosaic/theme.ini (live accent changes).
     // SAFETY: set before any other thread starts.
     unsafe { std::env::set_var("QML_XHR_ALLOW_FILE_READ", "1") };

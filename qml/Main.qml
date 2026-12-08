@@ -34,20 +34,36 @@ Window {
         onTriggered: {
             const save = n => win.contentItem.grabToImage(r => r.saveToFile(dir + "/" + n + ".png"))
             const open = f => stack.push(Qt.resolvedUrl(f), { backend: backend })
+            // [arquivo da página, nome da captura]
+            const pages = [
+                ["WifiPage.qml", "wifi"],
+                ["ColorsPage.qml", "colors"],
+                ["BatteryPage.qml", "battery"],
+                ["AboutPage.qml", "about"],
+                ["BluetoothPage.qml", "bluetooth"],
+                ["DisplayPage.qml", "display"],
+                ["NotificationsPage.qml", "notifications"],
+                ["StoragePage.qml", "storage"],
+                ["CellularPage.qml", "cellular"],
+                ["DataUsagePage.qml", "datausage"],
+                ["HotspotPage.qml", "hotspot"],
+                ["KeyboardPage.qml", "keyboard"],
+                ["StartPage.qml", "start"],
+                ["SoundPage.qml", "sounds"],
+                ["AccountPage.qml", "account"],
+                ["RegionPage.qml", "region"],
+                ["PrivacyPage.qml", "privacy"],
+                ["UpdatePage.qml", "update"],
+            ]
             const steps = [
                 () => save("home"),
-                () => open("CategoryPage.qml"),
+                () => stack.get(0).openCategory(0),
                 () => save("system"),
-                () => { stack.pop(); open("WifiPage.qml") },
-                () => save("wifi"),
-                () => { stack.pop(); open("ColorsPage.qml") },
-                () => save("colors"),
-                () => { stack.pop(); open("BatteryPage.qml") },
-                () => save("battery"),
-                () => { stack.pop(); open("AboutPage.qml") },
-                () => save("about"),
-                () => { stack.pop(); open("BluetoothPage.qml") },
-                () => save("bluetooth"),
+                // No Array.flatMap in Qt's JavaScript engine: reduce + concat.
+                ...pages.reduce((all, [file, name]) => all.concat([
+                    () => { stack.pop(); open(file) },
+                    () => save(name),
+                ]), []),
             ]
             if (step < steps.length) steps[step]()
             else Qt.quit()

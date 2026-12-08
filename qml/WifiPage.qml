@@ -44,7 +44,7 @@ SettingsPage {
                         width: 4
                         height: 5 + index * 4
                         anchors.bottom: parent.bottom
-                        color: index < Math.ceil(modelData.strength / 25) ? Theme.foreground : "#4dffffff"
+                        color: index < Math.ceil(modelData.strength / 25) ? Theme.foreground : (Theme.light ? Theme.disabled : "#4dffffff")
                     }
                 }
             }
@@ -59,17 +59,6 @@ SettingsPage {
                 }
             }
         }
-    }
-
-    Label {
-        id: error
-        width: parent.width
-        color: Theme.error
-        visible: text.length > 0
-    }
-    Connections {
-        target: page.backend
-        function onFailed(message) { error.text = "Não foi possível: " + message }
     }
 
     AppBar {

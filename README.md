@@ -88,6 +88,7 @@ The shell already reads `screen_timeout`, `quiet` and `accent`. **The keys below
 | `start_columns` | columns of small tiles: `4` (normal) or `6` ("mostrar mais blocos", three medium tiles across) | `4` | Início |
 | `lock_background` | absolute path of an image, empty = none | empty | Tela de bloqueio |
 | `lock_detailed_status` | desktop id of an app (`org.mosaic.Messaging`), empty = none | empty | Tela de bloqueio |
+| `glance` | `true` / `false`: a dim clock while the screen is off; double tap wakes | `false` | Tela de bloqueio |
 | `ringtone`, `notification_sound` | absolute path of a sound file, empty = none | empty | Sons |
 | `lock_sound` | `true`/`false` | `true` | Sons |
 | `clock_24h` | `true`/`false` | `true` | Data e hora |

@@ -79,12 +79,13 @@ Item {
                 x: 8; y: 8
                 name: tile.info.icon
                 size: 24
+                color: "#ffffff"
             }
             Text {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
                 text: tile.info.label
                 elide: Text.ElideRight
-                color: Theme.foreground
+                color: "#ffffff"
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
             }

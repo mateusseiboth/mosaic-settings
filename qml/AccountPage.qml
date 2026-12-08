@@ -18,6 +18,7 @@ SettingsPage {
             visible: !page.account.picture
             name: "person"
             size: 64
+            color: "#ffffff"
         }
         Image {
             anchors.fill: parent

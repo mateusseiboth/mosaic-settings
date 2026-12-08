@@ -44,7 +44,7 @@ SettingsPage {
                         width: 4
                         height: 5 + index * 4
                         anchors.bottom: parent.bottom
-                        color: index < Math.ceil(modelData.strength / 25) ? Theme.foreground : "#4dffffff"
+                        color: index < Math.ceil(modelData.strength / 25) ? Theme.foreground : (Theme.light ? Theme.disabled : "#4dffffff")
                     }
                 }
             }

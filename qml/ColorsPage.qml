@@ -18,7 +18,8 @@ SettingsPage {
         model: page.themes
         autoSelect: false
         currentIndex: Math.max(0, page.themes.findIndex(t => t.id === themeMode.value))
-        onActivated: (i) => themeMode.set(page.themes[i].id)
+        // Relê o arquivo na hora: o app troca de tema sem esperar a leitura periódica.
+        onActivated: (i) => { themeMode.set(page.themes[i].id); Theme.reload() }
     }
 
     Label { text: "Escolha sua cor de destaque"; textStyle: "subtle" }
@@ -46,7 +47,7 @@ SettingsPage {
                 Text {
                     anchors { left: parent.left; bottom: parent.bottom; margins: 6 }
                     text: sw.modelData.name
-                    color: Theme.foreground
+                    color: "#ffffff"
                     font.family: Theme.fontFamily
                     font.pixelSize: 12
                 }
